@@ -5,6 +5,7 @@ import math
 import os
 import random
 import re
+import textwrap
 import time
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple
@@ -365,7 +366,6 @@ def generate_case(seed: Optional[int] = None) -> Dict[str, Any]:
     recent_culprits = get_recent_culprits()
     template = rng.choice(CASE_TEMPLATES)
 
-    # 용의자 4명 선택 및 셔플
     suspects_raw = rng.sample(SUSPECT_POOL, k=4)
     suspects: List[Dict[str, Any]] = []
     for idx, s in enumerate(suspects_raw):
@@ -376,14 +376,12 @@ def generate_case(seed: Optional[int] = None) -> Dict[str, Any]:
         s_copy["questions_asked"] = []
         suspects.append(s_copy)
 
-    # 직전 사건 범인과 중복되지 않도록 범인 선정
     candidate_suspects = [s for s in suspects if s["name"] not in recent_culprits]
     if not candidate_suspects:
         candidate_suspects = suspects
     culprit = rng.choice(candidate_suspects)
     culprit_id = culprit["id"]
 
-    # 장소 배정
     loc_ids = [loc["id"] for loc in LOCATIONS]
     rng.shuffle(loc_ids)
 
@@ -512,7 +510,6 @@ def generate_case(seed: Optional[int] = None) -> Dict[str, Any]:
         },
     ]
 
-    # 사건 시간표 (알리바이 모순 포함)
     timeline: List[Dict[str, Any]] = [
         {
             "time": "21:30",
@@ -543,7 +540,6 @@ def generate_case(seed: Optional[int] = None) -> Dict[str, Any]:
         },
     ]
 
-    # 논리 퍼즐 3종 (암호 해독, 알리바이 추리, 증거 연결)
     cipher_word = rng.choice(["TRUTH", "ALIBI", "CANDLE", "SHADOW"])
     shifted_cipher = "".join(chr(((ord(ch) - 65 + 3) % 26) + 65) for ch in cipher_word)
 
@@ -616,7 +612,7 @@ def generate_case(seed: Optional[int] = None) -> Dict[str, Any]:
 # 3. 타이핑 효과 및 애니메이션 CSS 스타일시트
 # =====================================================================
 def inject_styles() -> None:
-    st.markdown(
+    css = textwrap.dedent(
         """
         <style>
         @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Noto+Serif+KR:wght@400;500;600;700&display=swap');
@@ -637,7 +633,6 @@ def inject_styles() -> None:
             --text-muted: #b5a488;
         }
 
-        /* 전체 배경: 짙은 안개·먹색·호두나무 톤 + 은은한 가스등·촛불 광원 */
         .stApp {
             background:
                 radial-gradient(circle at 18% 12%, rgba(212, 175, 55, 0.08), transparent 36%),
@@ -648,7 +643,6 @@ def inject_styles() -> None:
             font-family: 'Noto Serif KR', 'Cormorant Garamond', Georgia, serif;
         }
 
-        /* 부유하는 안개·먼지 입자 오버레이 */
         .stApp::before {
             content: "";
             position: fixed;
@@ -669,7 +663,6 @@ def inject_styles() -> None:
             100% { transform: translate3d(10px, 6px, 0px); opacity: 0.7; }
         }
 
-        /* 황금색 메탈릭 타이틀 & 세리프 타이포그래피 */
         .gold-title {
             font-family: 'Cinzel', 'Noto Serif KR', Georgia, serif;
             background: linear-gradient(135deg, #fff0b8 0%, #f4d06f 35%, #d4af37 68%, #8f6b1c 100%);
@@ -693,7 +686,6 @@ def inject_styles() -> None:
             box-shadow: 0 0 12px rgba(212, 175, 55, 0.15);
         }
 
-        /* 시뮬레이션 패널 & 비주얼 노벨 대화창 */
         .vn-panel {
             background: linear-gradient(165deg, rgba(36, 21, 14, 0.92) 0%, rgba(18, 12, 9, 0.96) 100%);
             border: 1px solid rgba(212, 175, 55, 0.36);
@@ -739,7 +731,6 @@ def inject_styles() -> None:
             line-height: 1.78;
         }
 
-        /* 1. 책 페이지 넘기기 (Page Flip) 애니메이션 */
         .page-flip-card {
             background: linear-gradient(135deg, #2a1910 0%, #190f0a 55%, #23140d 100%);
             border: 1px solid rgba(212, 175, 55, 0.45);
@@ -766,7 +757,6 @@ def inject_styles() -> None:
             }
         }
 
-        /* 2. 편지 뜯기 / 문서 펼치기 (Letter Unfold) 애니메이션 */
         .letter-unfold-card {
             background: linear-gradient(170deg, #2b1a11 0%, #1c110b 100%);
             border: 1px solid rgba(212, 175, 55, 0.55);
@@ -812,7 +802,6 @@ def inject_styles() -> None:
             100% { opacity: 1; transform: translateY(0); }
         }
 
-        /* 3. 촛불·가스등 은은한 흔들림 애니메이션 */
         .candle-flicker {
             animation: candlePulse 3.6s ease-in-out infinite;
         }
@@ -822,7 +811,6 @@ def inject_styles() -> None:
             50% { opacity: 1.0; filter: drop-shadow(0 0 14px rgba(244, 208, 111, 0.78)); }
         }
 
-        /* 버튼 호버 하이라이트 */
         div.stButton > button {
             background: linear-gradient(180deg, rgba(44, 26, 17, 0.95) 0%, rgba(22, 13, 9, 0.98) 100%);
             color: var(--gold-bright);
@@ -873,9 +861,9 @@ def inject_styles() -> None:
             50%, 100% { opacity: 0; }
         }
         </style>
-        """,
-        unsafe_allow_html=True,
-    )
+        """
+    ).strip()
+    st.markdown(css, unsafe_allow_html=True)
 
 
 # =====================================================================
@@ -888,12 +876,6 @@ def render_typed_text(
     style_class: str = "dialogue-box",
     extra_badge_html: str = "",
 ) -> None:
-    """
-    시뮬레이션 게임처럼 한 글자씩 타이핑되며 출력합니다.
-    - 이미 타이핑이 완료된 block_key는 즉시 전체 텍스트를 표시하여 읽기 방해를 막습니다.
-    - 사용자가 '타이핑 즉시 완성'을 누르거나 속도를 '즉시'로 설정하면 바로 완성됩니다.
-    - 타이핑 진행 중에는 st.rerun()으로 한 프레임씩 진행하되, 중첩/무한루프를 방지합니다.
-    """
     if not text:
         text = ""
 
@@ -911,18 +893,11 @@ def render_typed_text(
         safe_speaker = html.escape(speaker)
         safe_body = html.escape(text).replace("\n", "<br>")
         st.markdown(
-            f"""
-            <div class="{style_class}">
-                {extra_badge_html}
-                <div class="dialogue-speaker">{safe_speaker}</div>
-                <div class="dialogue-body">{safe_body}</div>
-            </div>
-            """,
+            f'<div class="{style_class}">{extra_badge_html}<div class="dialogue-speaker">{safe_speaker}</div><div class="dialogue-body">{safe_body}</div></div>',
             unsafe_allow_html=True,
         )
         return
 
-    # 아직 완료되지 않은 블록: 진행 글자 수 계산
     progress_map: Dict[str, int] = st.session_state.setdefault("typed_progress", {})
     step_map = {"느림": 2, "보통": 5, "빠름": 11}
     delay_map = {"느림": 0.035, "보통": 0.025, "빠름": 0.018}
@@ -940,24 +915,12 @@ def render_typed_text(
     if next_len >= len(text):
         completed_map[block_key] = True
         st.markdown(
-            f"""
-            <div class="{style_class}">
-                {extra_badge_html}
-                <div class="dialogue-speaker">{safe_speaker}</div>
-                <div class="dialogue-body">{safe_partial}</div>
-            </div>
-            """,
+            f'<div class="{style_class}">{extra_badge_html}<div class="dialogue-speaker">{safe_speaker}</div><div class="dialogue-body">{safe_partial}</div></div>',
             unsafe_allow_html=True,
         )
     else:
         st.markdown(
-            f"""
-            <div class="{style_class}">
-                {extra_badge_html}
-                <div class="dialogue-speaker">{safe_speaker}</div>
-                <div class="dialogue-body">{safe_partial}<span class="cursor-blink">▌</span></div>
-            </div>
-            """,
+            f'<div class="{style_class}">{extra_badge_html}<div class="dialogue-speaker">{safe_speaker}</div><div class="dialogue-body">{safe_partial}<span class="cursor-blink">▌</span></div></div>',
             unsafe_allow_html=True,
         )
         time.sleep(delay)
@@ -972,111 +935,93 @@ def reset_typing_for_key(block_key: str) -> None:
 
 
 # =====================================================================
-# 5. 다층 SVG 장면 & 용의자 초상화 렌더링
+# 5. 다층 SVG 장면 & 용의자 초상화 렌더링 (들여쓰기 코드블록화 방지)
 # =====================================================================
 def render_location_svg(location_id: str, case_title: str) -> None:
-    """각 장소별 18세기~빅토리아 런던 분위기와 가스등·촛불·안개가 살아 있는 고품질 SVG"""
     loc = next((x for x in LOCATIONS if x["id"] == location_id), LOCATIONS[0])
     safe_name = html.escape(loc["name"])
     safe_era = html.escape(loc["era"])
     safe_case = html.escape(case_title)
+    safe_sub = html.escape(loc["subtitle"])
 
-    svg_html = f"""
-    <div class="vn-panel" style="padding: 10px; margin-bottom: 12px;">
-      <svg viewBox="0 0 960 290" width="100%" style="border-radius: 7px; display: block; background: #090605;">
-        <defs>
-          <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#070504"/>
-            <stop offset="55%" stop-color="#1b110c"/>
-            <stop offset="100%" stop-color="#291810"/>
-          </linearGradient>
-          <radialGradient id="lampGlow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stop-color="#fff0b8" stop-opacity="0.85"/>
-            <stop offset="45%" stop-color="#f4d06f" stop-opacity="0.28"/>
-            <stop offset="100%" stop-color="#d4af37" stop-opacity="0"/>
-          </radialGradient>
-          <linearGradient id="fogLayer" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stop-color="#cfc6b8" stop-opacity="0.04"/>
-            <stop offset="50%" stop-color="#dfd6c7" stop-opacity="0.16"/>
-            <stop offset="100%" stop-color="#cfc6b8" stop-opacity="0.04"/>
-          </linearGradient>
-        </defs>
-
-        <!-- 배경 하늘/실내 그라데이션 -->
-        <rect x="0" y="0" width="960" height="290" fill="url(#skyGrad)"/>
-
-        <!-- 빅토리아 건축 실루엣 & 굴뚝 -->
-        <polygon points="40,210 40,95 110,55 180,95 180,210" fill="#120b08" stroke="#382115" stroke-width="1.5"/>
-        <rect x="65" y="25" width="18" height="45" fill="#0d0806" stroke="#382115" stroke-width="1"/>
-        <rect x="210" y="80" width="130" height="130" fill="#100a07" stroke="#2e1b12" stroke-width="1.5"/>
-        <rect x="245" y="32" width="22" height="48" fill="#0c0705" stroke="#2e1b12" stroke-width="1"/>
-        <rect x="690" y="70" width="160" height="140" fill="#100a07" stroke="#2e1b12" stroke-width="1.5"/>
-        <rect x="780" y="22" width="24" height="48" fill="#0c0705" stroke="#2e1b12" stroke-width="1"/>
-
-        <!-- 아치형 창문 / 고딕 프레임 -->
-        <path d="M 85 155 L 85 115 Q 110 92 135 115 L 135 155 Z" fill="#1d120c" stroke="#9e7b27" stroke-width="1.2"/>
-        <path d="M 730 150 L 730 105 Q 765 78 800 105 L 800 150 Z" fill="#1d120c" stroke="#9e7b27" stroke-width="1.2"/>
-
-        <!-- 가스등 & 촛불 광원 -->
-        <circle cx="480" cy="115" r="115" fill="url(#lampGlow)" class="candle-flicker"/>
-        <line x1="480" y1="115" x2="480" y2="215" stroke="#5c4318" stroke-width="4"/>
-        <polygon points="466,115 494,115 488,92 472,92" fill="#f4d06f" stroke="#d4af37" stroke-width="1.5" class="candle-flicker"/>
-
-        <!-- 젖은 자갈길 바닥 -->
-        <polygon points="0,210 960,210 960,290 0,290" fill="#0c0806"/>
-        <line x1="0" y1="210" x2="960" y2="210" stroke="#d4af37" stroke-opacity="0.35" stroke-width="1.5"/>
-        <line x1="220" y1="215" x2="110" y2="290" stroke="#382115" stroke-width="1.5"/>
-        <line x1="480" y1="215" x2="480" y2="290" stroke="#382115" stroke-width="1.5"/>
-        <line x1="740" y1="215" x2="850" y2="290" stroke="#382115" stroke-width="1.5"/>
-
-        <!-- 흐르는 런던 안개 밴드 -->
-        <rect x="0" y="155" width="960" height="58" fill="url(#fogLayer)">
-          <animate attributeName="x" values="-40;40;-40" dur="14s" repeatCount="indefinite"/>
-        </rect>
-
-        <!-- 상단/하단 골드 캡션 -->
-        <rect x="18" y="16" width="275" height="28" rx="4" fill="#0b0705" fill-opacity="0.82" stroke="#d4af37" stroke-opacity="0.5"/>
-        <text x="30" y="35" fill="#f4d06f" font-family="Cinzel, serif" font-size="13" font-weight="700">{safe_name}</text>
-
-        <text x="942" y="35" text-anchor="end" fill="#d4af37" font-family="Noto Serif KR, serif" font-size="12">{safe_era}</text>
-        <text x="480" y="268" text-anchor="middle" fill="#efe2c6" fill-opacity="0.88" font-family="Noto Serif KR, serif" font-size="13">{safe_case} — {html.escape(loc["subtitle"])}</text>
-      </svg>
-    </div>
-    """
+    svg_html = (
+        '<div class="vn-panel" style="padding: 10px; margin-bottom: 12px;">'
+        '<svg viewBox="0 0 960 290" width="100%" style="border-radius: 7px; display: block; background: #090605;">'
+        '<defs>'
+        '<linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">'
+        '<stop offset="0%" stop-color="#070504"/>'
+        '<stop offset="55%" stop-color="#1b110c"/>'
+        '<stop offset="100%" stop-color="#291810"/>'
+        '</linearGradient>'
+        '<radialGradient id="lampGlow" cx="50%" cy="50%" r="50%">'
+        '<stop offset="0%" stop-color="#fff0b8" stop-opacity="0.85"/>'
+        '<stop offset="45%" stop-color="#f4d06f" stop-opacity="0.28"/>'
+        '<stop offset="100%" stop-color="#d4af37" stop-opacity="0"/>'
+        '</radialGradient>'
+        '<linearGradient id="fogLayer" x1="0" y1="0" x2="1" y2="0">'
+        '<stop offset="0%" stop-color="#cfc6b8" stop-opacity="0.04"/>'
+        '<stop offset="50%" stop-color="#dfd6c7" stop-opacity="0.16"/>'
+        '<stop offset="100%" stop-color="#cfc6b8" stop-opacity="0.04"/>'
+        '</linearGradient>'
+        '</defs>'
+        '<rect x="0" y="0" width="960" height="290" fill="url(#skyGrad)"/>'
+        '<polygon points="40,210 40,95 110,55 180,95 180,210" fill="#120b08" stroke="#382115" stroke-width="1.5"/>'
+        '<rect x="65" y="25" width="18" height="45" fill="#0d0806" stroke="#382115" stroke-width="1"/>'
+        '<rect x="210" y="80" width="130" height="130" fill="#100a07" stroke="#2e1b12" stroke-width="1.5"/>'
+        '<rect x="245" y="32" width="22" height="48" fill="#0c0705" stroke="#2e1b12" stroke-width="1"/>'
+        '<rect x="690" y="70" width="160" height="140" fill="#100a07" stroke="#2e1b12" stroke-width="1.5"/>'
+        '<rect x="780" y="22" width="24" height="48" fill="#0c0705" stroke="#2e1b12" stroke-width="1"/>'
+        '<path d="M 85 155 L 85 115 Q 110 92 135 115 L 135 155 Z" fill="#1d120c" stroke="#9e7b27" stroke-width="1.2"/>'
+        '<path d="M 730 150 L 730 105 Q 765 78 800 105 L 800 150 Z" fill="#1d120c" stroke="#9e7b27" stroke-width="1.2"/>'
+        '<circle cx="480" cy="115" r="115" fill="url(#lampGlow)" class="candle-flicker"/>'
+        '<line x1="480" y1="115" x2="480" y2="215" stroke="#5c4318" stroke-width="4"/>'
+        '<polygon points="466,115 494,115 488,92 472,92" fill="#f4d06f" stroke="#d4af37" stroke-width="1.5" class="candle-flicker"/>'
+        '<polygon points="0,210 960,210 960,290 0,290" fill="#0c0806"/>'
+        '<line x1="0" y1="210" x2="960" y2="210" stroke="#d4af37" stroke-opacity="0.35" stroke-width="1.5"/>'
+        '<line x1="220" y1="215" x2="110" y2="290" stroke="#382115" stroke-width="1.5"/>'
+        '<line x1="480" y1="215" x2="480" y2="290" stroke="#382115" stroke-width="1.5"/>'
+        '<line x1="740" y1="215" x2="850" y2="290" stroke="#382115" stroke-width="1.5"/>'
+        '<rect x="0" y="155" width="960" height="58" fill="url(#fogLayer)"><animate attributeName="x" values="-40;40;-40" dur="14s" repeatCount="indefinite"/></rect>'
+        '<rect x="18" y="16" width="275" height="28" rx="4" fill="#0b0705" fill-opacity="0.82" stroke="#d4af37" stroke-opacity="0.5"/>'
+        f'<text x="30" y="35" fill="#f4d06f" font-family="Cinzel, serif" font-size="13" font-weight="700">{safe_name}</text>'
+        f'<text x="942" y="35" text-anchor="end" fill="#d4af37" font-family="Noto Serif KR, serif" font-size="12">{safe_era}</text>'
+        f'<text x="480" y="268" text-anchor="middle" fill="#efe2c6" fill-opacity="0.88" font-family="Noto Serif KR, serif" font-size="13">{safe_case} — {safe_sub}</text>'
+        '</svg>'
+        '</div>'
+    )
     st.markdown(svg_html, unsafe_allow_html=True)
 
 
 def render_suspect_portrait_svg(suspect: Dict[str, Any]) -> None:
     name = html.escape(suspect.get("name", "용의자"))
     role = html.escape(suspect.get("role", ""))
+    sid = html.escape(suspect.get("id", "s"))
     style_kind = suspect.get("avatar_style", "lawyer")
     accent = {"lawyer": "#d4af37", "aristocrat": "#50c878", "engineer": "#e07a5f", "broker": "#c9a227"}.get(
         style_kind, "#d4af37"
     )
 
-    svg = f"""
-    <div style="background: linear-gradient(180deg, #24150e 0%, #100a07 100%); border: 1px solid rgba(212,175,55,0.45); border-radius: 8px; padding: 10px; text-align: center;">
-      <svg viewBox="0 0 180 175" width="100%" style="max-width: 170px; display: block; margin: 0 auto;">
-        <defs>
-          <radialGradient id="portGlow_{html.escape(suspect.get('id','s'))}" cx="50%" cy="40%" r="55%">
-            <stop offset="0%" stop-color="{accent}" stop-opacity="0.28"/>
-            <stop offset="100%" stop-color="#0b0705" stop-opacity="0"/>
-          </radialGradient>
-        </defs>
-        <rect x="4" y="4" width="172" height="167" rx="8" fill="#0d0806" stroke="#d4af37" stroke-opacity="0.45"/>
-        <circle cx="90" cy="78" r="65" fill="url(#portGlow_{html.escape(suspect.get('id','s'))})"/>
-        <!-- 실루엣 어깨 및 머리 -->
-        <path d="M 35 162 Q 42 118 90 116 Q 138 118 145 162 Z" fill="#1e120c" stroke="{accent}" stroke-width="1.3"/>
-        <circle cx="90" cy="74" r="27" fill="#2c1b12" stroke="#efe2c6" stroke-opacity="0.7" stroke-width="1.2"/>
-        <!-- 빅토리아 스타일 모자/칼라 디테일 -->
-        <path d="M 60 56 Q 90 36 120 56" fill="none" stroke="#f4d06f" stroke-width="1.8"/>
-        <polygon points="75,118 90,145 105,118" fill="#4a1418" stroke="#d4af37" stroke-width="1"/>
-      </svg>
-      <div style="color: #f4d06f; font-weight: 700; font-size: 1rem; margin-top: 6px;">{name}</div>
-      <div style="color: #b5a488; font-size: 0.82rem;">{role}</div>
-    </div>
-    """
-    st.markdown(svg, unsafe_allow_html=True)
+    svg_html = (
+        '<div style="background: linear-gradient(180deg, #24150e 0%, #100a07 100%); border: 1px solid rgba(212,175,55,0.45); border-radius: 8px; padding: 10px; text-align: center;">'
+        '<svg viewBox="0 0 180 175" width="100%" style="max-width: 170px; display: block; margin: 0 auto;">'
+        '<defs>'
+        f'<radialGradient id="portGlow_{sid}" cx="50%" cy="40%" r="55%">'
+        f'<stop offset="0%" stop-color="{accent}" stop-opacity="0.28"/>'
+        '<stop offset="100%" stop-color="#0b0705" stop-opacity="0"/>'
+        '</radialGradient>'
+        '</defs>'
+        '<rect x="4" y="4" width="172" height="167" rx="8" fill="#0d0806" stroke="#d4af37" stroke-opacity="0.45"/>'
+        f'<circle cx="90" cy="78" r="65" fill="url(#portGlow_{sid})"/>'
+        f'<path d="M 35 162 Q 42 118 90 116 Q 138 118 145 162 Z" fill="#1e120c" stroke="{accent}" stroke-width="1.3"/>'
+        '<circle cx="90" cy="74" r="27" fill="#2c1b12" stroke="#efe2c6" stroke-opacity="0.7" stroke-width="1.2"/>'
+        '<path d="M 60 56 Q 90 36 120 56" fill="none" stroke="#f4d06f" stroke-width="1.8"/>'
+        '<polygon points="75,118 90,145 105,118" fill="#4a1418" stroke="#d4af37" stroke-width="1"/>'
+        '</svg>'
+        f'<div style="color: #f4d06f; font-weight: 700; font-size: 1rem; margin-top: 6px;">{name}</div>'
+        f'<div style="color: #b5a488; font-size: 0.82rem;">{role}</div>'
+        '</div>'
+    )
+    st.markdown(svg_html, unsafe_allow_html=True)
 
 
 # =====================================================================
@@ -1106,7 +1051,6 @@ def open_and_discover_clue(clue_id: str, deep: bool = False) -> Optional[Dict[st
     if deep:
         target_clue["inspected_deep"] = True
 
-    # 수첩에 단서 기록 자동 추가 (중복 방지)
     note_line = target_clue.get("notebook_entry", "")
     current_notes = st.session_state.get("notebook_notes", "")
     if note_line and note_line not in current_notes:
@@ -1115,7 +1059,6 @@ def open_and_discover_clue(clue_id: str, deep: bool = False) -> Optional[Dict[st
     st.session_state["selected_clue_id"] = clue_id
     st.session_state["clue_view_mode"] = "deep" if deep else "observe"
 
-    # 새로 발견되거나 정밀 분석이 처음 실행될 때만 타이핑 효과 재생
     if (not was_discovered) or (deep and not was_deep):
         reset_typing_for_key(f"clue_{clue_id}_{'deep' if deep else 'obs'}")
 
@@ -1147,7 +1090,6 @@ def evaluate_case_verdict(
     if is_culprit_correct:
         score += 45
 
-    # 동기 키워드 매칭
     motive_tokens = [tok for tok in re.split(r"[\s,·()]+", case_data.get("motive", "")) if len(tok) >= 2]
     motive_clean = (motive_answer or "").strip()
     if motive_clean and any(tok in motive_clean for tok in motive_tokens[:5]):
@@ -1155,7 +1097,6 @@ def evaluate_case_verdict(
     elif len(motive_clean) >= 6:
         score += 8
 
-    # 수법 키워드 매칭
     method_tokens = [tok for tok in re.split(r"[\s,·()]+", case_data.get("method", "")) if len(tok) >= 2]
     method_clean = (method_answer or "").strip()
     if method_clean and any(tok in method_clean for tok in method_tokens[:5]):
@@ -1163,7 +1104,6 @@ def evaluate_case_verdict(
     elif len(method_clean) >= 5:
         score += 8
 
-    # 단서 및 퍼즐 보너스
     score += int(round((discovered_count / max(1, len(clues))) * 15))
     score += int(round((solved_puzzle_count / max(1, len(puzzles))) * 10))
     score = min(100, max(0, score))
@@ -1230,16 +1170,13 @@ def render_header_metrics(case_data: Dict[str, Any]) -> None:
 
 def render_title_screen() -> None:
     st.markdown(
-        """
-        <div class="vn-panel" style="text-align: center; padding: 34px 24px; margin-bottom: 18px;">
-            <div class="gold-badge" style="margin-bottom: 10px;">VICTORIAN DETECTIVE SIMULATION · 1889</div>
-            <h1 class="gold-title" style="font-size: 2.35rem; margin: 6px 0 10px 0;">셜록 홈즈: 안개 속의 진실</h1>
-            <p style="color: #efe2c6; font-size: 1.05rem; max-width: 720px; margin: 0 auto 18px auto; line-height: 1.7;">
-                짙은 템스 강 안개와 가스등 불빛, 밀랍 봉인된 편지와 멈춘 회중시계 사이에서 진실을 엮어내십시오.<br>
-                매 사건마다 무작위로 생성되는 미스터리, 심문 모순 추궁, 암호 해독, 추리 보드와 소설형 결말이 기다립니다.
-            </p>
-        </div>
-        """,
+        '<div class="vn-panel" style="text-align: center; padding: 34px 24px; margin-bottom: 18px;">'
+        '<div class="gold-badge" style="margin-bottom: 10px;">VICTORIAN DETECTIVE SIMULATION · 1889</div>'
+        '<h1 class="gold-title" style="font-size: 2.35rem; margin: 6px 0 10px 0;">셜록 홈즈: 안개 속의 진실</h1>'
+        '<p style="color: #efe2c6; font-size: 1.05rem; max-width: 720px; margin: 0 auto 18px auto; line-height: 1.7;">'
+        '짙은 템스 강 안개와 가스등 불빛, 밀랍 봉인된 편지와 멈춘 회중시계 사이에서 진실을 엮어내십시오.<br>'
+        '매 사건마다 무작위로 생성되는 미스터리, 심문 모순 추궁, 암호 해독, 추리 보드와 소설형 결말이 기다립니다.'
+        '</p></div>',
         unsafe_allow_html=True,
     )
 
@@ -1295,11 +1232,14 @@ def render_title_screen() -> None:
 
 
 def render_records_screen() -> None:
-    st.markdown('<div class="page-flip-card" style="margin-bottom: 16px;">', unsafe_allow_html=True)
-    st.markdown('<div class="gold-badge">CASE ARCHIVE & STATISTICS</div>', unsafe_allow_html=True)
-    st.markdown('<h2 class="gold-title" style="margin: 6px 0 4px 0;">사건 기록 및 추리 통계</h2>', unsafe_allow_html=True)
-    st.markdown("완료된 사건 기록, 평균 점수, 해결률 및 최근 범인 이력을 확인합니다.")
-    st.markdown("</div>", unsafe_allow_html=True)
+    st.markdown(
+        '<div class="page-flip-card" style="margin-bottom: 16px;">'
+        '<div class="gold-badge">CASE ARCHIVE & STATISTICS</div>'
+        '<h2 class="gold-title" style="margin: 6px 0 4px 0;">사건 기록 및 추리 통계</h2>'
+        '<div>완료된 사건 기록, 평균 점수, 해결률 및 최근 범인 이력을 확인합니다.</div>'
+        '</div>',
+        unsafe_allow_html=True,
+    )
 
     history = load_json_safe(HISTORY_FILE, [])
     if not isinstance(history, list):
@@ -1324,25 +1264,22 @@ def render_records_screen() -> None:
     if not history:
         st.info("아직 기록된 완료 사건이 없습니다. 새 사건을 시작하고 최종 추리를 제출해 보세요.")
     else:
-        for idx, item in enumerate(reversed(history)):
+        for item in reversed(history):
             if not isinstance(item, dict):
                 continue
             status_str = "✅ 해결 완료" if item.get("solved") else "⚠️ 미해결/재조사"
             st.markdown(
-                f"""
-                <div class="vn-panel" style="margin-bottom: 10px; padding: 14px 18px;">
-                    <div style="display: flex; justify-content: space-between; align-items: center;">
-                        <span style="color: #f4d06f; font-weight: 700;">{html.escape(str(item.get("case_number","")))} · {html.escape(str(item.get("title","")))}</span>
-                        <span class="gold-badge">{html.escape(str(item.get("grade","")))} · {item.get("score",0)}점</span>
-                    </div>
-                    <div style="color: #efe2c6; font-size: 0.9rem; margin-top: 6px;">
-                        유형: {html.escape(str(item.get("case_type","")))} | 판정: {status_str} |
-                        단서: {item.get("discovered_clues",0)}/{item.get("total_clues",0)} |
-                        퍼즐: {item.get("solved_puzzles",0)}/{item.get("total_puzzles",0)} |
-                        완료 시각: {html.escape(str(item.get("completed_at","")))}
-                    </div>
-                </div>
-                """,
+                f'<div class="vn-panel" style="margin-bottom: 10px; padding: 14px 18px;">'
+                f'<div style="display: flex; justify-content: space-between; align-items: center;">'
+                f'<span style="color: #f4d06f; font-weight: 700;">{html.escape(str(item.get("case_number","")))} · {html.escape(str(item.get("title","")))}</span>'
+                f'<span class="gold-badge">{html.escape(str(item.get("grade","")))} · {item.get("score",0)}점</span>'
+                f'</div>'
+                f'<div style="color: #efe2c6; font-size: 0.9rem; margin-top: 6px;">'
+                f'유형: {html.escape(str(item.get("case_type","")))} | 판정: {status_str} | '
+                f'단서: {item.get("discovered_clues",0)}/{item.get("total_clues",0)} | '
+                f'퍼즐: {item.get("solved_puzzles",0)}/{item.get("total_puzzles",0)} | '
+                f'완료 시각: {html.escape(str(item.get("completed_at","")))}'
+                f'</div></div>',
                 unsafe_allow_html=True,
             )
 
@@ -1355,7 +1292,6 @@ def render_tab_scene_and_clues(case_data: Dict[str, Any]) -> None:
     current_loc_id = st.session_state.get("current_location", "baker_street")
     loc = next((x for x in LOCATIONS if x["id"] == current_loc_id), LOCATIONS[0])
 
-    # 장소 이동 바
     st.markdown("### 🗺️ 런던 현장 이동")
     loc_options = {x["id"]: f"{x['name']}" for x in LOCATIONS}
     chosen_loc = st.selectbox(
@@ -1373,7 +1309,6 @@ def render_tab_scene_and_clues(case_data: Dict[str, Any]) -> None:
 
     render_location_svg(chosen_loc, case_data.get("title", ""))
 
-    # 프롤로그 & 현장 묘사 타이핑 출력
     render_typed_text(
         block_key=f"prologue_{case_data.get('seed')}",
         speaker=f"사건 기록 · {case_data.get('case_number')} ({case_data.get('case_type')})",
@@ -1393,7 +1328,6 @@ def render_tab_scene_and_clues(case_data: Dict[str, Any]) -> None:
 
     clues = case_data.get("clues", [])
     here_clues = [c for c in clues if c.get("location_id") == chosen_loc]
-    other_clues = [c for c in clues if c.get("location_id") != chosen_loc]
 
     if here_clues:
         st.markdown("**이 장소에서 발견 가능한 단서:**")
@@ -1420,7 +1354,7 @@ def render_tab_scene_and_clues(case_data: Dict[str, Any]) -> None:
                     open_and_discover_clue(cid, deep=True)
                     st.rerun()
     else:
-        st.caption("이 장소에는 새로운 단서가 보이지 않습니다. 아래 다른 장소의 단서를 확인하거나 다른 장소로 이동해 보세요.")
+        st.caption("이 장소에는 새로운 단서가 보이지 않습니다. 아래 전체 사건 단서 메뉴나 다른 장소 이동을 이용해 보세요.")
 
     with st.expander("전체 사건 단서 바로 열기 (어느 곳에서든 단서 확인 가능)", expanded=False):
         for c in clues:
@@ -1431,7 +1365,6 @@ def render_tab_scene_and_clues(case_data: Dict[str, Any]) -> None:
                 open_and_discover_clue(cid, deep=False)
                 st.rerun()
 
-    # 선택된 단서 상세 표시 (편지 뜯기/문서 펼치기 애니메이션 + 타이핑 효과)
     sel_id = st.session_state.get("selected_clue_id")
     active_clue = next((c for c in clues if c.get("id") == sel_id), None)
     if active_clue is not None:
@@ -1626,16 +1559,14 @@ def render_tab_evidence_vault(case_data: Dict[str, Any]) -> None:
         card_cls = "letter-unfold-card" if is_letter else "vn-panel"
         loc_name = next((x["name"] for x in LOCATIONS if x["id"] == c.get("location_id")), "")
         st.markdown(
-            f"""
-            <div class="{card_cls}" style="margin-bottom: 12px;">
-                <div style="display: flex; justify-content: space-between; align-items: center;">
-                    <span style="color: #f4d06f; font-weight: 700; font-size: 1.05rem;">{html.escape(c['title'])}</span>
-                    <span class="gold-badge">{html.escape(c.get('category','단서'))} · {html.escape(loc_name)}</span>
-                </div>
-                <p style="color: #efe2c6; margin-top: 8px; line-height: 1.65;">{html.escape(c.get('observation',''))}</p>
-                <p style="color: #d4af37; font-size: 0.92rem; margin-top: 6px;">{html.escape(c.get('deep_analysis',''))}</p>
-            </div>
-            """,
+            f'<div class="{card_cls}" style="margin-bottom: 12px;">'
+            f'<div style="display: flex; justify-content: space-between; align-items: center;">'
+            f'<span style="color: #f4d06f; font-weight: 700; font-size: 1.05rem;">{html.escape(c["title"])}</span>'
+            f'<span class="gold-badge">{html.escape(c.get("category","단서"))} · {html.escape(loc_name)}</span>'
+            f'</div>'
+            f'<p style="color: #efe2c6; margin-top: 8px; line-height: 1.65;">{html.escape(c.get("observation",""))}</p>'
+            f'<p style="color: #d4af37; font-size: 0.92rem; margin-top: 6px;">{html.escape(c.get("deep_analysis",""))}</p>'
+            f'</div>',
             unsafe_allow_html=True,
         )
         if not c.get("inspected_deep"):
@@ -1649,13 +1580,11 @@ def render_tab_timeline(case_data: Dict[str, Any]) -> None:
     timeline = case_data.get("timeline", [])
     for idx, ev in enumerate(timeline):
         st.markdown(
-            f"""
-            <div class="vn-panel" style="margin-bottom: 10px;">
-                <span class="gold-badge">{html.escape(ev.get('time',''))}</span>
-                <strong style="color: #f4d06f; margin-left: 8px; font-size: 1.04rem;">{html.escape(ev.get('event',''))}</strong>
-                <p style="color: #efe2c6; margin-top: 8px; line-height: 1.65;">{html.escape(ev.get('detail',''))}</p>
-            </div>
-            """,
+            f'<div class="vn-panel" style="margin-bottom: 10px;">'
+            f'<span class="gold-badge">{html.escape(ev.get("time",""))}</span>'
+            f'<strong style="color: #f4d06f; margin-left: 8px; font-size: 1.04rem;">{html.escape(ev.get("event",""))}</strong>'
+            f'<p style="color: #efe2c6; margin-top: 8px; line-height: 1.65;">{html.escape(ev.get("detail",""))}</p>'
+            f'</div>',
             unsafe_allow_html=True,
         )
         if st.button(f"시각 {ev.get('time')} 알리바이 모순 검증", key=f"verify_tl_{idx}"):
@@ -1687,16 +1616,14 @@ def render_tab_puzzles(case_data: Dict[str, Any]) -> None:
         pid = p["id"]
         solved_badge = "✅ 해결됨" if p.get("solved") else "🔓 미해결"
         st.markdown(
-            f"""
-            <div class="vn-panel" style="margin-bottom: 12px;">
-                <div style="display: flex; justify-content: space-between; align-items: center;">
-                    <span style="color: #f4d06f; font-weight: 700; font-size: 1.05rem;">{html.escape(p['title'])}</span>
-                    <span class="gold-badge">{html.escape(p['kind'])} · {solved_badge}</span>
-                </div>
-                <p style="color: #efe2c6; margin-top: 8px; line-height: 1.65;">{html.escape(p['prompt'])}</p>
-                <p style="color: #b5a488; font-size: 0.88rem;">힌트: {html.escape(p['hint'])}</p>
-            </div>
-            """,
+            f'<div class="vn-panel" style="margin-bottom: 12px;">'
+            f'<div style="display: flex; justify-content: space-between; align-items: center;">'
+            f'<span style="color: #f4d06f; font-weight: 700; font-size: 1.05rem;">{html.escape(p["title"])}</span>'
+            f'<span class="gold-badge">{html.escape(p["kind"])} · {solved_badge}</span>'
+            f'</div>'
+            f'<p style="color: #efe2c6; margin-top: 8px; line-height: 1.65;">{html.escape(p["prompt"])}</p>'
+            f'<p style="color: #b5a488; font-size: 0.88rem;">힌트: {html.escape(p["hint"])}</p>'
+            f'</div>',
             unsafe_allow_html=True,
         )
         if not p.get("solved"):
@@ -1720,8 +1647,7 @@ def render_tab_puzzles(case_data: Dict[str, Any]) -> None:
 
 def render_tab_board_and_notebook(case_data: Dict[str, Any]) -> None:
     st.markdown("### 📌 추리 보드 & 탐정의 수첩")
-    st.markdown('<div class="page-flip-card" style="margin-bottom: 14px;">', unsafe_allow_html=True)
-    st.markdown("**카드 간 관계 연결 (단서 ↔ 용의자)**")
+    st.markdown('<div class="page-flip-card" style="margin-bottom: 14px;"><strong>카드 간 관계 연결 (단서 ↔ 용의자)</strong></div>', unsafe_allow_html=True)
 
     clues = case_data.get("clues", [])
     suspects = case_data.get("suspects", [])
@@ -1743,7 +1669,7 @@ def render_tab_board_and_notebook(case_data: Dict[str, Any]) -> None:
                 save_active_case_to_disk()
                 st.rerun()
 
-    for idx, lk in enumerate(st.session_state.get("board_links", [])):
+    for lk in st.session_state.get("board_links", []):
         st.markdown(f"- **{html.escape(lk)}**")
 
     board_note_val = st.text_area(
@@ -1755,10 +1681,8 @@ def render_tab_board_and_notebook(case_data: Dict[str, Any]) -> None:
     if board_note_val != st.session_state.get("board_notes", ""):
         st.session_state["board_notes"] = board_note_val
         save_active_case_to_disk()
-    st.markdown("</div>", unsafe_allow_html=True)
 
-    st.markdown('<div class="page-flip-card">', unsafe_allow_html=True)
-    st.markdown("**📖 탐정의 수첩 (자동 기록 + 개인 메모)**")
+    st.markdown('<div class="page-flip-card" style="margin-top: 14px; margin-bottom: 8px;"><strong>📖 탐정의 수첩 (자동 기록 + 개인 메모)</strong></div>', unsafe_allow_html=True)
     nb_val = st.text_area(
         "수첩 내용",
         value=st.session_state.get("notebook_notes", ""),
@@ -1768,7 +1692,6 @@ def render_tab_board_and_notebook(case_data: Dict[str, Any]) -> None:
     if nb_val != st.session_state.get("notebook_notes", ""):
         st.session_state["notebook_notes"] = nb_val
         save_active_case_to_disk()
-    st.markdown("</div>", unsafe_allow_html=True)
 
 
 def render_tab_hints_and_verdict(case_data: Dict[str, Any]) -> None:
@@ -1810,17 +1733,14 @@ def render_tab_hints_and_verdict(case_data: Dict[str, Any]) -> None:
     if isinstance(verdict, dict):
         st.markdown("---")
         st.markdown(
-            f"""
-            <div class="vn-panel" style="margin-bottom: 12px;">
-                <div class="gold-badge">FINAL VERDICT · {html.escape(verdict.get('grade',''))}</div>
-                <h3 class="gold-title" style="margin-top: 8px;">최종 점수: {verdict.get('score', 0)}점</h3>
-                <p style="color: #efe2c6;">
-                    지목한 용의자: <strong>{html.escape(verdict.get('selected_suspect_name',''))}</strong> |
-                    단서: {verdict.get('discovered_count',0)}/{verdict.get('total_clues',0)} |
-                    퍼즐: {verdict.get('solved_puzzle_count',0)}/{verdict.get('total_puzzles',0)}
-                </p>
-            </div>
-            """,
+            f'<div class="vn-panel" style="margin-bottom: 12px;">'
+            f'<div class="gold-badge">FINAL VERDICT · {html.escape(verdict.get("grade",""))}</div>'
+            f'<h3 class="gold-title" style="margin-top: 8px;">최종 점수: {verdict.get("score", 0)}점</h3>'
+            f'<p style="color: #efe2c6;">'
+            f'지목한 용의자: <strong>{html.escape(verdict.get("selected_suspect_name",""))}</strong> | '
+            f'단서: {verdict.get("discovered_count",0)}/{verdict.get("total_clues",0)} | '
+            f'퍼즐: {verdict.get("solved_puzzle_count",0)}/{verdict.get("total_puzzles",0)}'
+            f'</p></div>',
             unsafe_allow_html=True,
         )
         render_typed_text(
@@ -1839,14 +1759,11 @@ def render_game_screen() -> None:
         return
 
     st.markdown(
-        f"""
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-            <div>
-                <span class="gold-badge">{html.escape(case_data.get('case_number',''))} · SEED {case_data.get('seed','')}</span>
-                <h2 class="gold-title" style="margin: 4px 0 0 0; font-size: 1.65rem;">{html.escape(case_data.get('title',''))}</h2>
-            </div>
-        </div>
-        """,
+        f'<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">'
+        f'<div>'
+        f'<span class="gold-badge">{html.escape(case_data.get("case_number",""))} · SEED {case_data.get("seed","")}</span>'
+        f'<h2 class="gold-title" style="margin: 4px 0 0 0; font-size: 1.65rem;">{html.escape(case_data.get("title",""))}</h2>'
+        f'</div></div>',
         unsafe_allow_html=True,
     )
 
