@@ -1,128 +1,166 @@
-import streamlit as st
-import random
-import json
-import time
-import hashlib
-from datetime import datetime
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SHERLOCK HOLMES – THE VARIABLE MYSTERY</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/animations.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+</head>
+<body class="theme-victorian">
+  <!-- 빗방울 & 안개 오버레이 -->
+  <div id="ambient-rain" class="ambient-rain" aria-hidden="true"></div>
+  <div id="ambient-fog" class="ambient-fog" aria-hidden="true"></div>
 
-# ============================================================
-# SHERLOCK HOLMES - THE VARIABLE MYSTERY
-# Streamlit single-file edition
-# ============================================================
+  <!-- 메인 타이틀 화면 -->
+  <section id="title-screen" class="screen active">
+    <div class="title-bg">
+      <img src="assets/backgrounds/london-fog.svg" alt="1890년대 안개 낀 런던" class="parallax-layer" />
+      <div class="gaslight-glow"></div>
+    </div>
+    <div class="title-overlay">
+      <div class="holmes-crest">
+        <img src="assets/characters/holmes-portrait.svg" alt="셜록 홈즈 초상화" />
+      </div>
+      <p class="era-tag">VICTORIAN LONDON · 1894</p>
+      <h1 class="game-logo">SHERLOCK HOLMES</h1>
+      <h2 class="game-subtitle">THE VARIABLE MYSTERY</h2>
+      <p class="title-quote">"불가능한 것을 모두 제거하고 남는 것이 무엇이든, 그것이 아무리 그럴듯하지 않더라도 진실이다."</p>
 
-st.set_page_config(
-    page_title="Sherlock Holmes | The Variable Mystery",
-    page_icon="♜",
-    layout="wide",
-    initial_sidebar_state="expanded"
-)
+      <nav class="title-menu" aria-label="메인 메뉴">
+        <button id="btn-new-case" class="btn btn-gold">새로운 사건</button>
+        <button id="btn-continue-case" class="btn btn-wood">이어하기</button>
+        <button id="btn-case-history" class="btn btn-wood">사건 기록</button>
+        <button id="btn-stats" class="btn btn-wood">탐정 통계</button>
+        <button id="btn-settings" class="btn btn-wood">게임 설정</button>
+        <button id="btn-help" class="btn btn-wood">게임 설명</button>
+      </nav>
+    </div>
+  </section>
 
-CSS = """
-<style>
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Crimson+Text:wght@400;600;700&family=Noto+Serif+KR:wght@400;500;600;700&display=swap');
-:root { --gold:#c7a66a; --gold2:#e3c98e; --ink:#11100e; --panel:#1b1916; --panel2:#24211c; --paper:#e8dcc0; --muted:#a99d87; --red:#8d3934; }
-html, body, [class*="css"] { font-family:'Crimson Text','Noto Serif KR',serif; }
-.stApp { background: radial-gradient(ellipse at 50% 0%, #30291f 0%, #171512 48%, #0d0c0a 100%); color:#e8dfce; }
-header[data-testid="stHeader"] { background:transparent; }
-.block-container { padding-top:1.5rem; padding-bottom:3rem; max-width:1500px; }
-h1,h2,h3 { font-family:'Cinzel','Noto Serif KR',serif !important; color:var(--gold2) !important; letter-spacing:1px; }
-p,li,label,span,div { color:inherit; }
-.hero { min-height:340px; padding:58px 38px; border:1px solid #806b47; border-radius:5px; background:
-linear-gradient(90deg,rgba(10,9,8,.96),rgba(15,12,9,.72),rgba(10,9,8,.88)),
-repeating-linear-gradient(0deg,transparent 0 3px,rgba(255,255,255,.015) 4px 5px),
-radial-gradient(circle at 70% 40%,#65513a,#17130f 62%);
-box-shadow:0 20px 60px #0009; position:relative; overflow:hidden; }
-.hero:after { content:""; position:absolute; inset:12px; border:1px solid #c7a66a55; pointer-events:none; }
-.hero-kicker { color:#c7a66a; font:600 12px Cinzel,serif; letter-spacing:5px; }
-.hero-title { color:#ead8b3; font:800 clamp(34px,5vw,66px) Cinzel,serif; line-height:1.05; margin:18px 0 8px; text-shadow:0 4px 18px #000; }
-.hero-sub { color:#c6b99f; font:italic 22px 'Crimson Text',serif; letter-spacing:2px; }
-.hero-copy { color:#b9ad98; max-width:650px; font-size:18px; line-height:1.65; margin-top:25px; }
-.panel { background:linear-gradient(145deg,#26221c,#171512); border:1px solid #625139; border-radius:5px; padding:20px 22px; box-shadow:0 8px 25px #0005; margin-bottom:14px; }
-.paper { background:#e5d8ba; color:#2b241b; padding:22px; border-radius:3px; box-shadow:0 8px 24px #0007; border:1px solid #a58c61; }
-.paper * { color:#2b241b !important; }
-.kicker { color:#b99b63; font:600 11px Cinzel,serif; letter-spacing:3px; text-transform:uppercase; }
-.gold-line { height:1px; background:linear-gradient(90deg,transparent,#a88b59,transparent); margin:15px 0; }
-.stat { background:#211e19; border:1px solid #554832; padding:13px; text-align:center; border-radius:4px; }
-.stat-num { color:#e1c58b; font:700 27px Cinzel,serif; }
-.stat-label { color:#a99d87; font-size:12px; letter-spacing:1px; }
-.suspect { background:linear-gradient(135deg,#2a261f,#171512); border:1px solid #65543a; padding:15px; border-radius:4px; min-height:150px; }
-.portrait { width:64px; height:76px; border:1px solid #a78a58; background:linear-gradient(145deg,#63513a,#191612); display:flex; align-items:center; justify-content:center; color:#e5cf9e; font:700 25px Cinzel,serif; float:left; margin-right:13px; }
-.evidence { border-left:3px solid #b5965f; background:#25211b; padding:12px 15px; margin:8px 0; }
-.muted { color:#a99d87; }
-.scene { min-height:240px; padding:28px; border:1px solid #655238; border-radius:4px; background:
-linear-gradient(0deg,rgba(10,9,8,.88),rgba(10,9,8,.25)),
-radial-gradient(ellipse at 50% 120%,#8a6538 0%,#403020 28%,#171512 72%);
-position:relative; overflow:hidden; }
-.scene:before { content:""; position:absolute; width:180px;height:260px;right:9%;bottom:-80px;background:linear-gradient(90deg,#090807,#423323,#090807);opacity:.65;transform:skew(-8deg); }
-.scene:after { content:""; position:absolute; width:240px;height:240px;right:5%;top:-120px;border-radius:50%;background:#d5a95a;filter:blur(65px);opacity:.15; }
-.scene > * { position:relative; z-index:1; }
-div.stButton > button { background:linear-gradient(180deg,#9b7b49,#705631) !important; color:#fff1d2 !important; border:1px solid #c5a66c !important; border-radius:3px !important; font-family:'Cinzel','Noto Serif KR',serif !important; letter-spacing:.5px; transition:all .2s ease; }
-div.stButton > button:hover { background:linear-gradient(180deg,#b18e55,#87683b) !important; transform:translateY(-2px); box-shadow:0 5px 16px #0007; }
-.stTextInput input,.stTextArea textarea,.stSelectbox div[data-baseweb="select"],.stNumberInput input { background:#171512 !important; color:#eee2cb !important; border:1px solid #67563b !important; }
-.stProgress > div > div { background:linear-gradient(90deg,#80613b,#d6b775) !important; }
-[data-testid="stSidebar"] { background:linear-gradient(180deg,#171511,#0e0d0b); border-right:1px solid #5a4930; }
-[data-testid="stSidebar"] * { color:#d9cdb5; }
-hr { border-color:#5a4930 !important; }
-div[data-testid="stExpander"] { border:1px solid #5c4b33; background:#1c1915; }
-small { color:#a99d87 !important; }
-@keyframes fadein { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
-.fade { animation:fadein .7s ease both; }
-.fog { position:absolute; left:-30%; width:160%; height:55px; background:#d8d2c5; opacity:.035; filter:blur(22px); animation:drift 18s linear infinite; }
-@keyframes drift { from{transform:translateX(-10%)} to{transform:translateX(18%)} }
-</style>
-"""
-st.markdown(CSS, unsafe_allow_html=True)
+  <!-- 게임 플레이 화면 -->
+  <section id="game-screen" class="screen">
+    <header class="top-bar">
+      <div class="top-left">
+        <span id="case-badge" class="case-badge">CASE #0000</span>
+        <h2 id="case-title" class="case-title">사건 제목</h2>
+      </div>
+      <div class="top-actions">
+        <button id="btn-save-manual" class="btn btn-small btn-wood">저장</button>
+        <button id="btn-toggle-bgm" class="btn btn-small btn-wood">BGM: ON</button>
+        <button id="btn-toggle-sfx" class="btn btn-small btn-wood">SFX: ON</button>
+        <button id="btn-in-game-help" class="btn btn-small btn-wood">도움말</button>
+        <button id="btn-back-title" class="btn btn-small btn-crimson">타이틀</button>
+      </div>
+    </header>
 
-# -------------------- DATA --------------------
-FIRST_NAMES = ["아서","에드먼드","헨리","빅터","찰스","프레더릭","토머스","알프레드","제임스","에드워드","마거릿","엘리너","빅토리아","클라라","베아트리스","샬럿","이사벨","아그네스"]
-LAST_NAMES = ["애슈턴","블랙우드","휘트모어","페어팩스","애버리","몽고메리","그레이브스","애들러","해링턴","웰스","캐번디시","로웰"]
-JOBS = ["저택의 집사","유명한 외과의사","골동품 수집가","가문의 변호사","사교계 명사","전직 군 장교","개인 비서","기차역 직원","화가","신문 기자","은행가","가정교사"]
-PLACES = ["블랙우드 저택","베이커 스트리트의 하숙집","세인트 제임스 호텔","안개 낀 화이트채플 골목","대영박물관 인근 서재","워털루 기차역","메이페어의 골동품 상점","템스 강변의 별장"]
-CASE_TYPES = ["의문의 사망 사건","고가 보석 도난","유언장 위조","기밀문서 실종","협박 편지","밀실 미스터리","역사적 유물 도난","저택 내부 절도"]
-MOTIVES = ["오래된 상속 분쟁","숨겨진 채무를 감추기 위해","과거의 배신에 대한 복수","가문의 명예를 지키기 위해","위조 사실이 드러나는 것을 막기 위해","비밀 거래의 증거를 없애기 위해","오랫동안 감춰진 혈연관계를 지키기 위해"]
-OBJECTS = ["멈춰버린 회중시계","찢어진 편지","황동 열쇠","젖은 발자국","가죽 장갑","반쯤 남은 잔","낡은 기차표","봉인된 서류","은제 담배 케이스","작은 유리병","암호가 적힌 메모","흙 묻은 손수건"]
-SECRETS = ["피해자에게 큰 빚을 지고 있었다","사건 전날 몰래 저택을 방문했다","가문의 유언장 내용을 알고 있었다","피해자의 편지를 숨기고 있었다","사건 당일 자신의 행적 일부를 감췄다","오래전 피해자와 다툰 적이 있다","금지된 거래에 연루되어 있었다"]
-RELATIONS = ["오랜 친구","사업 동업자","친척","고용인","주치의","법률 대리인","라이벌","비밀스러운 후원자"]
-LOCATIONS = ["서재","응접실","온실","복도","정원","마차 대기실","주방","개인 침실"]
-EVIDENCE_TEMPLATES = [
-    ("찢어진 편지","서재 책상 아래에서 발견된 편지 조각에는 누군가의 서명이 남아 있다."),
-    ("멈춘 회중시계","유리 표면에 미세한 흠집이 있으며 시곗바늘은 특정 시각을 가리킨다."),
-    ("황동 열쇠","손잡이 부분에 희미한 푸른색 섬유가 끼어 있다."),
-    ("젖은 발자국","창가에서 복도 방향으로 이어지는 발자국이 발견되었다."),
-    ("기차표 조각","사건 당일 저녁 발행된 표로, 목적지 일부가 찢겨 있다."),
-    ("암호 메모","짧은 알파벳 배열과 숫자가 적힌 종이 조각이다."),
-    ("은제 담배 케이스","표면에 이니셜이 새겨져 있고 최근 닦아낸 흔적이 있다."),
-    ("장갑 한 짝","손목 안쪽에 진흙과 작은 금속 가루가 묻어 있다.")
-]
-PUZZLE_NAMES = ["암호 해독", "시간표 추리", "문서 복원", "증거 연결"]
+    <div class="game-layout">
+      <!-- 왼쪽 사이드바: INVESTIGATION -->
+      <aside class="sidebar-left" aria-label="조사 메뉴">
+        <div class="panel-header">INVESTIGATION</div>
+        <ul class="nav-list" id="investigation-nav">
+          <li><button class="nav-btn active" data-view="scene">사건 현장</button></li>
+          <li><button class="nav-btn" data-view="locations">장소 이동</button></li>
+          <li><button class="nav-btn" data-view="suspects">용의자 조사</button></li>
+          <li><button class="nav-btn" data-view="evidence">증거 보관함</button></li>
+          <li><button class="nav-btn" data-view="board">추리 보드</button></li>
+          <li><button class="nav-btn" data-view="notebook">탐정의 수첩</button></li>
+          <li><button class="nav-btn" data-view="timeline">사건 시간표</button></li>
+          <li><button class="nav-btn" data-view="puzzles">퍼즐 보관함</button></li>
+        </ul>
+        <div class="hint-box">
+          <div class="hint-header">
+            <span>추리 힌트 (3단계)</span>
+            <span id="hint-count-label">사용: 0회</span>
+          </div>
+          <button id="btn-request-hint" class="btn btn-small btn-gold full-width">다음 힌트 열람</button>
+          <p id="hint-display" class="hint-text">필요할 때만 단계별 힌트를 확인하세요. (점수 일부 차감)</p>
+        </div>
+      </aside>
 
-def unique_person(exclude):
-    for _ in range(100):
-        n = random.choice(FIRST_NAMES) + " " + random.choice(LAST_NAMES)
-        if n not in exclude:
-            return n
-    return "알 수 없는 인물 " + str(random.randint(100,999))
+      <!-- 중앙: MAIN SCENE -->
+      <main id="main-scene" class="main-scene" aria-live="polite">
+        <div id="view-scene" class="game-view active">
+          <div class="scene-stage">
+            <img id="scene-bg-img" src="assets/scenes/baker-street-study.svg" alt="현재 조사 장소" class="scene-bg" />
+            <div class="candle-flicker" aria-hidden="true"></div>
+            <div class="scene-caption-bar">
+              <span id="current-location-name">221B 베이커가 서재</span>
+              <span id="current-seed-label" class="muted">SEED: -</span>
+            </div>
+          </div>
+          <div class="story-box parchment">
+            <div id="typewriter-text" class="story-text"></div>
+            <div id="scene-hotspots" class="hotspot-list"></div>
+          </div>
+        </div>
 
-def make_case():
-    seed = random.randrange(10**8, 10**9)
-    random.seed(seed)
-    ctype = random.choice(CASE_TYPES)
-    place = random.choice(PLACES)
-    victim = unique_person(set())
-    count = random.randint(4,7)
-    suspects = []
-    used = {victim}
-    for i in range(count):
-        name = unique_person(used); used.add(name)
-        suspects.append({
-            "id": f"s{i}", "name":name, "age":random.randint(25,68),
-            "job":random.choice(JOBS), "relation":random.choice(RELATIONS),
-            "personality":random.choice(["침착하고 신중함","말수가 적고 경계심이 강함","사교적이지만 계산적임","신경질적이고 예민함","자신감이 지나칠 정도로 강함","온화하지만 속내를 드러내지 않음"]),
-            "secret":random.choice(SECRETS), "alibi":random.choice(LOCATIONS),
-            "statement":random.choice(["그 시간에는 혼자 있었습니다.","피해자와 짧게 대화했을 뿐입니다.","정확한 시각은 기억나지 않습니다.","다른 사람에게 물어보면 알 수 있을 겁니다.","그곳에는 가지 않았습니다."]),
-            "interviewed":False, "portrait":random.choice(["A","B","C","D","E","F"])
-        })
-    culprit = random.choice(suspects)
-    motive = random.choice(MOTIVES)
-    crime_time = random.choice(["19:10","19:20","19:30","19:40","19:50","20:00"])
-    culprit["alibi"] = "서재"
+        <div id="view-locations" class="game-view"></div>
+        <div id="view-suspects" class="game-view"></div>
+        <div id="view-evidence" class="game-view"></div>
+        <div id="view-board" class="game-view"></div>
+        <div id="view-notebook" class="game-view"></div>
+        <div id="view-timeline" class="game-view"></div>
+        <div id="view-puzzles" class="game-view"></div>
+        <div id="view-accuse" class="game-view"></div>
+      </main>
+
+      <!-- 오른쪽: CASE INFORMATION -->
+      <aside class="sidebar-right" aria-label="사건 정보">
+        <div class="panel-header">CASE INFORMATION</div>
+        <div class="progress-summary">
+          <div class="stat-row">
+            <span>발견 증거</span>
+            <strong id="stat-evidence">0 / 0</strong>
+          </div>
+          <div class="stat-row">
+            <span>해결 퍼즐</span>
+            <strong id="stat-puzzles">0 / 0</strong>
+          </div>
+          <div class="stat-row">
+            <span>조사 진행률</span>
+            <strong id="stat-progress">0%</strong>
+          </div>
+          <div class="progress-bar-track">
+            <div id="progress-bar-fill" class="progress-bar-fill" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="suspect-mini-list">
+          <h3 class="sub-heading">용의자 현황</h3>
+          <div id="sidebar-suspects"></div>
+        </div>
+
+        <button id="btn-open-accusation" class="btn btn-crimson full-width accuse-btn">
+          최종 추리 제출
+        </button>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 공용 모달 -->
+  <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card parchment">
+      <div class="modal-top">
+        <h3 id="modal-title">알림</h3>
+        <button id="modal-close" class="btn btn-small btn-wood">닫기</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- 스크립트 로드 (순서 중요) -->
+  <script src="js/storage.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/caseGenerator.js"></script>
+  <script src="js/characters.js"></script>
+  <script src="js/evidence.js"></script>
+  <script src="js/dialogue.js"></script>
+  <script src="js/puzzles.js"></script>
+  <script src="js/deduction.js"></script>
+  <script src="js/timeline.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
